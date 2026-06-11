@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AuraStudy AI — Premium AI Flashcard & Study Deck Generator</title>
+  <!-- SEO Meta Tags -->
+  <meta name="description" content="Generate flashcards, key concepts, and revision summaries from your study notes instantly using Gemini AI. Experience beautiful, premium glassmorphism, responsive design, and local JSON backups.">
+  <meta name="keywords" content="AI, flashcards, generator, study deck, Gemini AI, revision, study tools, premium SaaS">
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- CSS Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+  <script>
+    // Immediate script to avoid dark/light flash of unstyled content (FOUC)
+    (function () {
+      const savedTheme = localStorage.getItem('aurastudy-theme') || 'dark';
+      document.documentElement.setAttribute('data-theme', savedTheme);
+    })();
+  </script>
+</head>
+<body>
+  <!-- Atmospheric decorative background blobs -->
+  <div class="decor-blob blob-1"></div>
+  <div class="decor-blob blob-2"></div>
+  <div class="decor-blob blob-3"></div>
+
+  <div class="app-container">
+    <!-- Navigation Header -->
+    <header class="main-header glass">
+      <div class="logo-section">
+        <div class="logo-icon">
+          <i data-lucide="sparkles"></i>
+        </div>
+        <div class="logo-text">
+          <h1>AuraStudy <span>AI</span></h1>
+          <p class="tagline">Premium Study Assistant</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <!-- API Key Status Quick Link -->
+        <button id="api-status-badge" class="api-badge badge-missing" title="Configure API Key">
+          <span class="dot"></span>
+          <span class="text">API Key Missing</span>
+        </button>
+
+        <!-- Dark/Light Theme Toggle -->
+        <button id="theme-toggle" class="icon-btn glass" aria-label="Toggle dark/light theme" title="Toggle Theme">
+          <i data-lucide="moon" class="theme-icon-dark"></i>
+          <i data-lucide="sun" class="theme-icon-light"></i>
+        </button>
+
+        <!-- Settings Button (Gear) -->
+        <button id="settings-btn" class="icon-btn glass" aria-label="Open settings" title="Gemini Settings">
+          <i data-lucide="settings"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="dashboard">
+      <!-- Left Panel: Content Input & Control -->
+      <section class="control-panel glass">
+        <div class="panel-header">
+          <h2><i data-lucide="file-text"></i> Source Material</h2>
+          <p class="panel-subtitle">Upload or paste the content you want to learn</p>
+        </div>
+
+        <div class="panel-body">
+          <!-- Text input area -->
+          <div class="input-group">
+            <label for="lesson-content">Lesson Text Content</label>
+            <textarea 
+              id="lesson-content" 
+              placeholder="Paste your lesson notes, textbook chapter, lecture transcript, or study summary here (minimum 50 characters for best results)..."
+            ></textarea>
+            <div class="textarea-footer">
+              <span id="char-counter">0 characters</span>
+              <button id="clear-input-btn" class="text-btn" title="Clear input text and files">
+                <i data-lucide="trash-2"></i> Clear Input
+              </button>
+            </div>
+          </div>
+
+          <!-- File Upload Zone -->
+          <div class="upload-container">
+            <div id="drop-zone" class="drop-zone">
+              <input type="file" id="file-input" accept=".txt" class="file-input">
+              <div class="drop-zone-content">
+                <div class="upload-icon-wrapper">
+                  <i data-lucide="upload-cloud"></i>
+                </div>
+                <div class="upload-text">
+                  <span class="highlight">Click to upload</span> or drag & drop
+                </div>
+                <div class="upload-subtext">TXT files only (max 2MB)</div>
+              </div>
+            </div>
+            <!-- Upload status / file badge -->
+            <div id="uploaded-file-badge" class="file-badge hidden">
+              <i data-lucide="file-check" class="success-icon"></i>
+              <div class="file-info">
+                <span id="file-name" class="name">filename.txt</span>
+                <span id="file-size" class="size">0 KB</span>
+              </div>
+              <button id="remove-file-btn" class="remove-btn" title="Remove file">
+                <i data-lucide="x"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Generate Action -->
+          <button id="generate-btn" class="primary-btn btn-glow">
+            <span class="btn-text">Generate Study Deck</span>
+            <i data-lucide="cpu" class="btn-icon"></i>
+          </button>
+        </div>
+      </section>
+
+      <!-- Right Panel: AI Generation Results -->
+      <section class="display-panel glass">
+        <!-- Tab Navigation (Hidden by default until generated, visible when results exist) -->
+        <nav class="results-tabs glass hidden" id="results-tabs">
+          <div class="tabs-list">
+            <button class="tab-btn active" data-tab="tab-flashcards">
+              <i data-lucide="layers"></i> Flashcards
+            </button>
+            <button class="tab-btn" data-tab="tab-concepts">
+              <i data-lucide="book-open"></i> Key Concepts
+            </button>
+            <button class="tab-btn" data-tab="tab-revision">
+              <i data-lucide="list-checks"></i> Revision Cards
+            </button>
+          </div>
+          <div class="tab-actions">
+            <button id="copy-btn" class="action-btn-sm" title="Copy active section to clipboard">
+              <i data-lucide="copy"></i> Copy
+            </button>
+            <button id="download-btn" class="action-btn-sm" title="Download raw JSON data">
+              <i data-lucide="download"></i> JSON
+            </button>
+          </div>
+        </nav>
+
+        <!-- Dynamic Content Area -->
+        <div class="display-content-container">
+          <!-- 1. EMPTY STATE -->
+          <div id="empty-state" class="state-view active">
+            <div class="empty-illustration">
+              <div class="glowing-orb">
+                <i data-lucide="brain-circuit"></i>
+              </div>
+            </div>
+            <h3>Ready to Supercharge Your Studying?</h3>
+            <p>Input your text or upload a document on the left, then click <strong>Generate Study Deck</strong>. Our AI will produce an interactive deck of flashcards, core conceptual cards, and condensed bullet summaries.</p>
+            
+            <div class="setup-notice glass">
+              <i data-lucide="key-round" class="notice-icon"></i>
+              <div class="notice-text">
+                <h4>Gemini API Key Required</h4>
+                <p>This web app operates fully inside your browser. To make AI requests, configure your Gemini API Key in the settings panel above.</p>
+                <button id="setup-key-now-btn" class="secondary-btn-sm">Configure API Key</button>
+              </div>
+            </div>
+
+            <div class="feature-highlights">
+              <div class="feature-card glass">
+                <i data-lucide="refresh-cw"></i>
+                <h5>10+ 3D Flashcards</h5>
+                <p>Interactive flip animation designed for active recall.</p>
+              </div>
+              <div class="feature-card glass">
+                <i data-lucide="bookmark"></i>
+                <h5>Core Terminology</h5>
+                <p>Definitions organized into clean, scannable cards.</p>
+              </div>
+              <div class="feature-card glass">
+                <i data-lucide="file-text"></i>
+                <h5>Revision Summaries</h5>
+                <p>High-yield bulleted points to review right before exams.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. LOADING STATE -->
+          <div id="loading-state" class="state-view">
+            <div class="loading-wrapper">
+              <div class="loading-spinner-container">
+                <div class="outer-spinner"></div>
+                <div class="inner-spinner"></div>
+                <i data-lucide="brain" class="loading-icon"></i>
+              </div>
+              <h3 id="loading-status-title">Processing Lesson Material</h3>
+              <p id="loading-status-subtitle">Injecting data into Gemini AI...</p>
+              
+              <!-- Loader skeletons simulating the generation layout -->
+              <div class="skeleton-cards-grid">
+                <div class="skeleton-card glass shimmer"></div>
+                <div class="skeleton-card glass shimmer"></div>
+                <div class="skeleton-card glass shimmer"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. RESULT VIEW: FLASHCARDS -->
+          <div id="tab-flashcards" class="state-view result-tab-content">
+            <div class="tab-content-header">
+              <div class="title-wrap">
+                <h3>Interactive Flashcards</h3>
+                <span class="count-badge" id="flashcard-count">0 Cards</span>
+              </div>
+              <!-- Layout Toggle: Grid View vs Study Mode Carousel -->
+              <div class="layout-toggle-container glass">
+                <button id="layout-grid-btn" class="toggle-btn active" title="Show all flashcards in a grid">
+                  <i data-lucide="layout-grid"></i> Grid
+                </button>
+                <button id="layout-carousel-btn" class="toggle-btn" title="Study cards one-by-one">
+                  <i data-lucide="presentation"></i> Study Mode
+                </button>
+              </div>
+            </div>
+
+            <!-- Grid Layout of Flashcards -->
+            <div id="flashcards-grid" class="flashcards-grid">
+              <!-- Dynamically populated -->
+            </div>
+
+            <!-- Carousel Layout (hidden by default) -->
+            <div id="flashcards-carousel" class="flashcards-carousel-container hidden">
+              <div class="carousel-wrapper">
+                <button id="carousel-prev" class="carousel-control-btn glass" aria-label="Previous card">
+                  <i data-lucide="chevron-left"></i>
+                </button>
+                
+                <div class="carousel-card-container">
+                  <div id="carousel-card-slot">
+                    <!-- Target for single flashcard -->
+                  </div>
+                </div>
+
+                <button id="carousel-next" class="carousel-control-btn glass" aria-label="Next card">
+                  <i data-lucide="chevron-right"></i>
+                </button>
+              </div>
+
+              <!-- Carousel Indicators & Actions -->
+              <div class="carousel-footer">
+                <div class="carousel-progress-text" id="carousel-index">Card 1 of 10</div>
+                <div class="carousel-progress-bar-bg">
+                  <div id="carousel-progress-bar-fill" class="carousel-progress-bar-fill" style="width: 10%"></div>
+                </div>
+                <div class="carousel-hint">
+                  <kbd>Space</kbd> or click to flip &nbsp;|&nbsp; <kbd>←</kbd> <kbd>→</kbd> keys to navigate
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. RESULT VIEW: KEY CONCEPTS -->
+          <div id="tab-concepts" class="state-view result-tab-content">
+            <div class="tab-content-header">
+              <div class="title-wrap">
+                <h3>Core Conceptual Breakdown</h3>
+                <span class="count-badge" id="concepts-count">0 Terms</span>
+              </div>
+            </div>
+            
+            <div id="concepts-container" class="concepts-grid">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+
+          <!-- 5. RESULT VIEW: REVISION CARDS -->
+          <div id="tab-revision" class="state-view result-tab-content">
+            <div class="tab-content-header">
+              <div class="title-wrap">
+                <h3>High-Yield Bullet Summaries</h3>
+                <span class="count-badge" id="revision-count">0 Bullets</span>
+              </div>
+            </div>
+
+            <div id="revision-container" class="revision-summary-container">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+      <p>AuraStudy AI — Built with HTML, CSS, JavaScript & Gemini AI API. Your keys and content remain local in your browser.</p>
+    </footer>
+  </div>
+
+  <!-- Settings API Configuration Modal -->
+  <div id="settings-modal" class="modal-overlay">
+    <div class="modal-container glass">
+      <div class="modal-header">
+        <h3><i data-lucide="settings"></i> System Settings</h3>
+        <button id="close-modal-btn" class="icon-btn-sm" aria-label="Close modal">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="settings-group">
+          <label for="api-key-input">Gemini API Key</label>
+          <div class="input-password-wrapper">
+            <input 
+              type="password" 
+              id="api-key-input" 
+              placeholder="AIzaSy..."
+              autocomplete="off"
+            >
+            <button id="toggle-key-visibility" class="password-toggle-btn" aria-label="Toggle visibility">
+              <i data-lucide="eye" class="eye-show"></i>
+              <i data-lucide="eye-off" class="eye-hide hidden"></i>
+            </button>
+          </div>
+          <p class="settings-hint">Your API Key is saved locally in your browser's <code>localStorage</code> and is only used to connect directly with the Google Gemini endpoint.</p>
+        </div>
+
+        <div class="setup-guide">
+          <h4>How to get a free API Key?</h4>
+          <ol>
+            <li>Go to <a href="https://aistudio.google.com/" target="_blank" rel="noopener noreferrer">Google AI Studio <i data-lucide="external-link"></i></a>.</li>
+            <li>Sign in with your Google account.</li>
+            <li>Click <strong>Get API Key</strong> and create a new key.</li>
+            <li>Paste your key here and click Save.</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="delete-key-btn" class="danger-btn-sm" title="Remove key from browser memory">
+          <i data-lucide="trash"></i> Delete Key
+        </button>
+        <div class="right-actions">
+          <button id="cancel-settings-btn" class="secondary-btn-sm">Cancel</button>
+          <button id="save-key-btn" class="primary-btn-sm">Save Changes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Toast Notification Container -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- Scripts -->
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Application Script -->
+  <script src="script.js"></script>
+</body>
+</html>
